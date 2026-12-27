@@ -1,0 +1,733 @@
+{
+  "version": "1.0",
+  "updatedAt": "2026-12-26",
+  "rules": [
+    {
+      "id": "nvidia-instant-replay",
+      "name": "NVIDIA App / GeForce Experience (Instant Replay)",
+      "category": "NVIDIA",
+      "severity": "Alto",
+      "processNames": [
+        "NVIDIA Share",
+        "NVIDIA Overlay",
+        "nvcontainer"
+      ],
+      "pathPatterns": [
+        "\\NVIDIA\\Temp",
+        "\\NVIDIA Corporation\\ShadowPlay",
+        "\\Videos\\NVIDIA"
+      ],
+      "summary": "La grabación continua en segundo plano (Instant Replay / ShadowPlay) escribe búferes circulares de video constantemente en el disco C:.",
+      "typicalRate": "5 - 50 MB/s continuos (18 - 180 GB/h)",
+      "rootCause": "Instant Replay almacena los últimos minutos de pantalla o juego en archivos temporales que se sobrescriben y eliminan en bucle sobre la unidad del sistema.",
+      "remediationSteps": [
+        "Abre la superposición de NVIDIA (Alt+Z) y desactiva Instant Replay cuando no necesites capturar clips.",
+        "En Configuración > Grabaciones, cambia la carpeta de archivos temporales a un disco secundario (HDD o SSD auxiliar).",
+        "Reduce el bitrate o la duración del búfer de repetición si debes mantenerlo activo."
+      ],
+      "serviceName": "",
+      "quickActionHint": "Desactivar Instant Replay o mover Temp",
+      "sources": [
+        "https://www.techpowerup.com/356087/nvidia-apps-screenshot-gallery-may-be-causing-excessive-ssd-writes"
+      ]
+    },
+    {
+      "id": "nvidia-ugctracker-reindex",
+      "name": "NVIDIA Overlay (Bug de reindexado UGCTracker.json)",
+      "category": "NVIDIA",
+      "severity": "Critico",
+      "processNames": [
+        "NVIDIA Overlay",
+        "NVIDIA Share"
+      ],
+      "pathPatterns": [
+        "\\NVIDIA Corporation\\NVIDIA Overlay\\UGCTracker.json",
+        "\\NVIDIA Corporation\\NVIDIA Overlay"
+      ],
+      "summary": "Error de CRC en NVIDIA App (versiones 11.0.9.585 / 11.0.9.603) que reescribe UGCTracker.json decenas de miles de veces por inicio de sesión.",
+      "typicalRate": "10 - 100 MB/s en arranque (~30 GB físicos/boot)",
+      "rootCause": "Una captura de pantalla guarda un CRC de carpeta incorrecto; al reiniciar, NVIDIA Overlay reindexa toda la galería reescribiendo UGCTracker.json (~5.3 MB) en bloques de 4 KB unas 30,000 veces.",
+      "remediationSteps": [
+        "Desactiva la superposición dentro del juego (Overlay) en los ajustes de NVIDIA App para detener el bucle inmediatamente.",
+        "Workaround temporal si necesitas el Overlay: graba un clip de video de 1 segundo como última acción antes de apagar o reiniciar el PC.",
+        "Actualiza NVIDIA App cuando haya un parche oficial o usa alternativas como Xbox Game Bar o la herramienta Recortes."
+      ],
+      "serviceName": "",
+      "quickActionHint": "Desactivar Overlay de NVIDIA App",
+      "sources": [
+        "https://www.techpowerup.com/356087/nvidia-apps-screenshot-gallery-may-be-causing-excessive-ssd-writes",
+        "https://migovi.com/en/nvidia-app-loi-ghi-du-lieu-ssd/"
+      ]
+    },
+    {
+      "id": "nvidia-nvlog-bug-7116722",
+      "name": "NVIDIA Display Container (Bug nvlog.nvlgstg / 7116722)",
+      "category": "NVIDIA",
+      "severity": "Critico",
+      "processNames": [
+        "NVDisplay.Container"
+      ],
+      "pathPatterns": [
+        "\\NVIDIA Corporation\\nvtopps\\nct\\nvlog.nvlgstg",
+        "\\NVIDIA Corporation\\nvtopps\\nct"
+      ],
+      "summary": "Fallo crítico de controladores GeForce 621.14 / 621.24 donde NVDisplay.Container.exe sobrescribe en bucle el archivo binario nvlog.nvlgstg incluso en reposo.",
+      "typicalRate": "1 - 10+ MB/s continuos (3 - 30+ GB/h en reposo)",
+      "rootCause": "El servicio NVDisplay.ContainerLocalSystem (Bug 7116722) trunca y reescribe repetidamente el registro de diagnóstico interno en C:\\ProgramData\\NVIDIA Corporation\\nvtopps\\nct\\.",
+      "remediationSteps": [
+        "Actualiza inmediatamente al controlador GeForce Game Ready 621.40 WHQL o superior, que corrige oficialmente el Bug 7116722.",
+        "Si el bucle persiste tras actualizar, realiza una instalación limpia usando DDU (Display Driver Uninstaller) en Modo Seguro.",
+        "Como mitigación temporal puedes detener el servicio NVDisplay.ContainerLocalSystem (esto oculta temporalmente el Panel de Control NVIDIA)."
+      ],
+      "serviceName": "NVDisplay.ContainerLocalSystem",
+      "quickActionHint": "Actualizar driver a 621.40+",
+      "sources": [
+        "https://www.techpowerup.com/354996/latest-nvidia-drivers-might-cause-excessive-ssd-writing",
+        "https://www.igorslab.de/en/geforce-drivers-write-gigabytes-to-ssds-nvdisplay-container-exe-suspected/",
+        "https://jm-restart.co.uk/nvidia-driver-ssd-write-issue/",
+        "https://www.techspot.com/drivers/driver/file/information/18447/"
+      ]
+    },
+    {
+      "id": "nvidia-uxd-telemetry-loop",
+      "name": "NVIDIA Container y Telemetría (UXD / NvTelemetry)",
+      "category": "NVIDIA",
+      "severity": "Alto",
+      "processNames": [
+        "nvcontainer",
+        "NvTelemetryContainer"
+      ],
+      "pathPatterns": [
+        "\\NVIDIA Corporation\\NVIDIA App\\UXD",
+        "\\NVIDIA Corporation\\NvTelemetry",
+        "\\NVIDIA Corporation\\NVDisplay"
+      ],
+      "summary": "Bucles de depuración DEBUG en Log.nvcontainer.exe.log o registros repetitivos de telemetría bajo C:\\ProgramData\\NVIDIA Corporation\\.",
+      "typicalRate": "0.5 - 15 MB/s intermitentes",
+      "rootCause": "El contenedor UXD de NVIDIA App o el complemento de telemetría registra continuamente eventos USB (DBT_DEVICEARRIVAL), GPU híbrida o errores de comunicación del servicio.",
+      "remediationSteps": [
+        "Detén temporalmente el servicio NvTelemetryContainer o NVIDIA LocalSystem Container desde services.msc para confirmar el origen.",
+        "Limpia los logs antiguos en C:\\ProgramData\\NVIDIA Corporation\\NVIDIA App\\UXD\\ tras detener el servicio.",
+        "Actualiza NVIDIA App o reinstala solo el controlador gráfico base si el spam de logs persiste."
+      ],
+      "serviceName": "NvTelemetryContainer",
+      "quickActionHint": "Revisar servicio NvTelemetryContainer",
+      "sources": [
+        "https://www.nvidia.com/en-us/geforce/forums/geforce-graphics-cards/5/593325/nvidia-apps-nvcontainerexe-writes-constantly-to-lo/",
+        "https://learn.microsoft.com/en-us/answers/questions/4035169/malware-from-nvidia-container"
+      ]
+    },
+    {
+      "id": "nvidia-broadcast-logs",
+      "name": "NVIDIA Broadcast (Temporales, logs y volcados IA)",
+      "category": "NVIDIA",
+      "severity": "Medio",
+      "processNames": [
+        "NVIDIA Broadcast",
+        "NVIDIA Broadcast UI"
+      ],
+      "pathPatterns": [
+        "\\NVIDIA\\NVIDIA Broadcast",
+        "\\NVIDIA Corporation\\NVIDIA Broadcast"
+      ],
+      "summary": "Generación repetitiva de registros de depuración (como MessageBusBroadcast.log), archivos temporales o minidumps cuando fallan dispositivos virtuales de audio o video.",
+      "typicalRate": "0.2 - 5 MB/s continuos en fallo",
+      "rootCause": "Conflictos con micrófonos, cámaras o controladores de audio provocan reinicios internos de los submódulos IA y escritura constante de logs y volcados .dmp.",
+      "remediationSteps": [
+        "Cierra NVIDIA Broadcast si no lo utilizas activamente y desactiva su inicio automático con Windows.",
+        "Detén el servicio de Broadcast, limpia logs/dumps corruptos en C:\\ProgramData\\NVIDIA\\NVIDIA Broadcast\\ y reinstala la versión más reciente.",
+        "Revisa qué dispositivo de entrada/salida dispara errores o reconexiones USB."
+      ],
+      "serviceName": "",
+      "quickActionHint": "Limpiar logs de NVIDIA Broadcast",
+      "sources": [
+        "https://github.com/NVIDIA/Broadcast-Skills/blob/main/skills/nvidia-broadcast/references/connection.md"
+      ]
+    },
+    {
+      "id": "nvidia-shader-cache",
+      "name": "NVIDIA Shader Cache (DXCache / GLCache / NV_Cache)",
+      "category": "NVIDIA",
+      "severity": "Medio",
+      "processNames": [
+        "NVIDIA Overlay",
+        "nvcontainer"
+      ],
+      "pathPatterns": [
+        "\\NVIDIA\\DXCache",
+        "\\NVIDIA\\GLCache",
+        "\\NVIDIA Corporation\\NV_Cache"
+      ],
+      "summary": "Escrituras intensivas y crecimiento de decenas de GB por compilación y recompilación masiva de shaders tras actualizar drivers o juegos.",
+      "typicalRate": "10 - 80 MB/s en picos",
+      "rootCause": "Cada cambio de controlador invalida binarios previos y fuerza una tormenta de reconstrucción de caché en %LOCALAPPDATA%\\NVIDIA\\.",
+      "remediationSteps": [
+        "Permite que la compilación inicial finalice si acabas de instalar un driver nuevo para evitar recompilaciones repetidas.",
+        "No borres DXCache/GLCache con frecuencia; solo límpiala si supera decenas de GB o está corrupta (deshabilitando temporalmente Shader Cache y reiniciando).",
+        "Configura un límite razonable (p. ej. 10 GB) en Tamaño de caché del sombreador dentro del Panel de Control NVIDIA."
+      ],
+      "serviceName": "",
+      "quickActionHint": "Inspeccionar carpeta DXCache",
+      "sources": [
+        "https://www.reddit.com/r/techsupport/comments/1tc4kc0/is_it_okay_to_delete_this_dxcache_under_nvidia/"
+      ]
+    },
+    {
+      "id": "windows-update-dosvc",
+      "name": "Windows Update y Delivery Optimization (TiWorker / DoSvc)",
+      "category": "Windows",
+      "severity": "Alto",
+      "processNames": [
+        "TiWorker",
+        "TrustedInstaller",
+        "UsoClient",
+        "MoUsoCoreWorker",
+        "dosvc"
+      ],
+      "pathPatterns": [
+        "\\Windows\\SoftwareDistribution",
+        "\\Windows\\Logs\\CBS",
+        "\\Windows\\WinSxS"
+      ],
+      "summary": "Descarga, descompresión, verificación de componentes y crecimiento acelerado de CBS.log o caché P2P de Delivery Optimization.",
+      "typicalRate": "10 - 150 MB/s en picos",
+      "rootCause": "Instalación de actualizaciones acumulativas de Windows 11, parches atascados que reescriben CBS.log en bucle o intercambio P2P mediante DoSvc.",
+      "remediationSteps": [
+        "Ve a Configuración > Windows Update > Opciones avanzadas > Optimización de entrega y desactiva 'Permitir descargas desde otros equipos'.",
+        "Reinicia el equipo si hay actualizaciones pendientes o ejecuta DISM /Online /Cleanup-Image /RestoreHealth y sfc /scannow.",
+        "Si CBS.log pesa varios GB tras un bucle, detén Windows Modules Installer, archiva/borra el log antiguo y reinicia el servicio."
+      ],
+      "serviceName": "DoSvc",
+      "quickActionHint": "Detener DoSvc temporalmente",
+      "sources": [
+        "https://www.pcworld.com/article/3039290/6-easy-windows-11-tweaks-that-help-your-ssd-last-longer.html"
+      ]
+    },
+    {
+      "id": "windows-search-indexer",
+      "name": "Windows Search Indexer (Windows.db / Windows.edb)",
+      "category": "Windows",
+      "severity": "Medio",
+      "processNames": [
+        "SearchIndexer",
+        "SearchProtocolHost",
+        "SearchFilterHost"
+      ],
+      "pathPatterns": [
+        "\\Search\\Data\\Applications\\Windows",
+        "\\Windows\\Search"
+      ],
+      "summary": "Reindexación continua de la base de datos de búsqueda (Windows.db y su archivo .db-wal en Windows 11) en la unidad C:.",
+      "typicalRate": "2 - 25 MB/s sostenidos",
+      "rootCause": "Inclusión de carpetas de alta rotación (proyectos, node_modules, cachés, descargas) o una base de índice/correo corrupta que provoca bucles de escritura WAL.",
+      "remediationSteps": [
+        "Abre Opciones de indización (Configuración > Privacidad y seguridad > Buscar en Windows) y excluye carpetas de desarrollo y cachés.",
+        "En Opciones avanzadas > Reconstruir si el índice está corrupto o crece sin control.",
+        "Pausa temporalmente el servicio WSearch solo para confirmar si era el origen de la saturación."
+      ],
+      "serviceName": "WSearch",
+      "quickActionHint": "Pausar servicio WSearch",
+      "sources": [
+        "https://learn.microsoft.com/en-au/answers/questions/5607013/windows-11-search-indexer-causes-high-workload-and"
+      ]
+    },
+    {
+      "id": "windows-recall-snapshots",
+      "name": "Windows 11 Recall (Capturas y base vectorial IA)",
+      "category": "Windows",
+      "severity": "Alto",
+      "processNames": [
+        "AIXHost"
+      ],
+      "pathPatterns": [
+        "\\CoreAIPlatform.00\\UKP",
+        "\\MicrosoftWindows.Client.AIX"
+      ],
+      "summary": "Captura periódica de pantallas y actualización de bases SQLite (ukg.db) e índices vectoriales DiskANN (.sidb) en equipos Copilot+ con Windows 11 24H2/25H2.",
+      "typicalRate": "1 - 15 MB/s intermitentes (hasta 25 - 150 GB reservados)",
+      "rootCause": "Recall guarda instantáneas comprimidas en ImageStore y actualiza continuamente índices OCR/semánticos locales bajo %LOCALAPPDATA%\\CoreAIPlatform.00\\UKP\\.",
+      "remediationSteps": [
+        "Ve a Configuración > Privacidad y seguridad > Recall e instantáneas y desactiva 'Guardar instantáneas' si no usas la función.",
+        "Si deseas mantenerlo activo, reduce el espacio máximo asignado (por ejemplo a 10 o 25 GB) y excluye aplicaciones de alta frecuencia.",
+        "También puedes deshabilitar la característica opcional Recall desde 'Activar o desactivar características de Windows'."
+      ],
+      "serviceName": "",
+      "quickActionHint": "Desactivar instantáneas Recall",
+      "sources": [
+        "https://medium.com/@boutnaru/the-windows-forensic-journey-windows-recalls-artifacts-f05188ea9c02",
+        "https://doublepulsar.com/recall-stealing-everything-youve-ever-typed-or-viewed-on-your-own-windows-pc-is-now-possible-da3e12e9465e"
+      ]
+    },
+    {
+      "id": "windows-telemetry-diagtrack",
+      "name": "Telemetría de Windows (DiagTrack / CompatTelRunner)",
+      "category": "Windows",
+      "severity": "Bajo",
+      "processNames": [
+        "CompatTelRunner",
+        "DiagTrack"
+      ],
+      "pathPatterns": [
+        "\\Microsoft\\Diagnosis",
+        "\\Microsoft\\Windows\\Application Experience"
+      ],
+      "summary": "Recopilación periódica de inventario de compatibilidad, registros ETL y datos de diagnóstico enviados en segundo plano.",
+      "typicalRate": "0.5 - 10 MB/s en ráfagas",
+      "rootCause": "La tarea programada Microsoft Compatibility Appraiser y el servicio DiagTrack generan archivos de evaluación antes y después de actualizaciones del sistema.",
+      "remediationSteps": [
+        "En Configuración > Privacidad y seguridad > Diagnósticos y comentarios, desactiva el envío de datos de diagnóstico opcionales.",
+        "Si genera picos frecuentes, desactiva las tareas en Programador de tareas > Microsoft > Windows > Application Experience.",
+        "Opcionalmente deshabilita el servicio 'Experiencias del usuario y telemetría asociadas' (DiagTrack)."
+      ],
+      "serviceName": "DiagTrack",
+      "quickActionHint": "Deshabilitar servicio DiagTrack",
+      "sources": [
+        "https://www.pcworld.com/article/3039290/6-easy-windows-11-tweaks-that-help-your-ssd-last-longer.html"
+      ]
+    },
+    {
+      "id": "windows-defender-realtime",
+      "name": "Microsoft Defender Antivirus (MsMpEng.exe)",
+      "category": "Windows",
+      "severity": "Alto",
+      "processNames": [
+        "MsMpEng",
+        "NisSrv",
+        "MpCmdRun"
+      ],
+      "pathPatterns": [
+        "\\Microsoft\\Windows Defender\\Scans",
+        "\\Microsoft\\Windows Defender\\Support"
+      ],
+      "summary": "Escaneo intensivo en tiempo real que multiplica la E/S y la latencia sobre compilaciones, parches de juegos, bases SQLite o discos virtuales.",
+      "typicalRate": "5 - 60 MB/s en picos",
+      "rootCause": "La inspección en tiempo real intercepta cada archivo creado o modificado en rutas de altísima rotación o entra en bucle sobre archivos bloqueados/comprimidos.",
+      "remediationSteps": [
+        "No desactives Windows Defender por completo; en su lugar añade exclusiones puntuales para carpetas de código confiables, compilaciones o .vhdx.",
+        "Verifica en Seguridad de Windows que no haya un examen completo atascado ni un conflicto con otro antivirus instalado.",
+        "Excluye cachés temporales masivas de launchers si saturan el disco durante parcheos."
+      ],
+      "serviceName": "",
+      "quickActionHint": "Configurar exclusiones seguras",
+      "sources": [
+        "https://www.reddit.com/r/techsupport/comments/1b5wexu/msmpengexe_uses_100_of_disk_slowing_down_the/"
+      ]
+    },
+    {
+      "id": "windows-pagefile-sysmain",
+      "name": "Memoria virtual (pagefile.sys) y SysMain thrashing",
+      "category": "Windows",
+      "severity": "Medio",
+      "processNames": [
+        "SysMain",
+        "MemCompression",
+        "System"
+      ],
+      "pathPatterns": [
+        "\\pagefile.sys",
+        "\\hiberfil.sys",
+        "\\Windows\\Prefetch"
+      ],
+      "summary": "Paginación agresiva en SSD por presión de RAM física o precarga continua de datos en SysMain / Prefetch.",
+      "typicalRate": "5 - 80 MB/s bajo presión de memoria",
+      "rootCause": "Cuando la RAM se satura (>90%), Windows intercambia páginas constantemente con pagefile.sys y el redimensionamiento dinámico incrementa la fragmentación y escritura.",
+      "remediationSteps": [
+        "Cierra navegadores, pestañas o contenedores que consuman demasiada RAM o evalúa ampliar la memoria física.",
+        "Fija un tamaño inicial y máximo consistente para pagefile.sys en Propiedades del sistema > Opciones avanzadas > Rendimiento.",
+        "En SSDs rápidos puedes deshabilitar el servicio SysMain si observas actividad de fondo innecesaria; verifica que TRIM esté activo (fsutil behavior query DisableDeleteNotify = 0)."
+      ],
+      "serviceName": "SysMain",
+      "quickActionHint": "Revisar RAM y servicio SysMain",
+      "sources": [
+        "https://www.pcworld.com/article/3039290/6-easy-windows-11-tweaks-that-help-your-ssd-last-longer.html"
+      ]
+    },
+    {
+      "id": "windows-eventlog-loop",
+      "name": "EventLog y volcados de fallos repetitivos (WER)",
+      "category": "Windows",
+      "severity": "Medio",
+      "processNames": [
+        "svchost",
+        "werfault",
+        "wermgr"
+      ],
+      "pathPatterns": [
+        "\\System32\\winevt\\Logs",
+        "\\CrashDumps",
+        "\\Windows\\WER"
+      ],
+      "summary": "Escritura constante en archivos .evtx o volcados .dmp generados por un controlador o aplicación que falla repetidamente.",
+      "typicalRate": "0.5 - 20 MB/s sostenidos",
+      "rootCause": "Errores en bucle (p. ej. advertencias DCOM, disco o servicios que crashean cada segundo) obligan a EventLog y Windows Error Reporting a volcar registros sin descanso.",
+      "remediationSteps": [
+        "Abre el Visor de eventos (eventvwr.msc) > Registros de Windows > Sistema y Aplicación para identificar el evento que se repite.",
+        "Actualiza, repara o desinstala el controlador o programa que dispara el error en lugar de deshabilitar EventLog.",
+        "Limpia minidumps antiguos en %LOCALAPPDATA%\\CrashDumps\\ si ocupan varios GB."
+      ],
+      "serviceName": "EventLog",
+      "quickActionHint": "Revisar Visor de eventos",
+      "sources": [
+        "https://learn.microsoft.com/en-us/windows/deployment/upgrade/windows-error-reporting"
+      ]
+    },
+    {
+      "id": "chromium-browsers-cache",
+      "name": "Navegadores Chromium (Chrome, Edge, Brave)",
+      "category": "Navegadores y Electron",
+      "severity": "Medio",
+      "processNames": [
+        "chrome",
+        "msedge",
+        "brave"
+      ],
+      "pathPatterns": [
+        "\\Google\\Chrome\\User Data",
+        "\\Microsoft\\Edge\\User Data",
+        "\\BraveSoftware\\Brave-Browser\\User Data",
+        "\\Service Worker\\CacheStorage",
+        "\\IndexedDB"
+      ],
+      "summary": "Escritura masiva y continua en Cache, Code Cache, GPUCache, Service Worker, IndexedDB, Session Storage o Crashpad.",
+      "typicalRate": "1 - 20 MB/s en uso intenso (casos de hasta 300 GB por extensión)",
+      "rootCause": "Extensiones defectuosas en bucle, aplicaciones web pesadas, streaming o tormentas de volcados Crashpad generan reescrituras constantes incluso con el navegador en reposo.",
+      "remediationSteps": [
+        "Abre el Administrador de tareas del navegador (Shift+Esc) para detectar pestañas, Service Workers o extensiones activas en segundo plano.",
+        "Desactiva extensiones innecesarias y activa el modo Ahorro de memoria / Pestañas en suspensión.",
+        "Si CacheStorage crece o gira en bucle, cierra el navegador y limpia Default\\Service Worker\\ y Default\\Crashpad\\."
+      ],
+      "serviceName": "",
+      "quickActionHint": "Auditar extensiones (Shift+Esc)",
+      "sources": [
+        "https://www.reddit.com/r/pcmasterrace/comments/1y4d4y2/psa_an_idle_chrome_extension_wrote_300_gb_to_my/",
+        "https://superuser.com/questions/1608022/how-to-clear-chrome-chromium-edge-service-worker-cache"
+      ]
+    },
+    {
+      "id": "discord-electron-cache",
+      "name": "Discord (Electron Cache, Logs y Crashpad)",
+      "category": "Navegadores y Electron",
+      "severity": "Medio",
+      "processNames": [
+        "Discord"
+      ],
+      "pathPatterns": [
+        "\\discord\\Cache",
+        "\\discord\\Code Cache",
+        "\\discord\\GPUCache",
+        "\\discord\\Crashpad",
+        "\\AppData\\Roaming\\discord"
+      ],
+      "summary": "Caché multimedia, scripts compilados y registros de fallos que se acumulan y reescriben continuamente en servidores muy activos.",
+      "typicalRate": "0.5 - 10 MB/s intermitentes",
+      "rootCause": "La arquitectura Electron ejecuta un motor Chromium completo que actualiza cachés de avatares, videos, Code Cache y volcados Crashpad si hay conflictos de GPU.",
+      "remediationSteps": [
+        "Cierra Discord completamente desde la bandeja del sistema antes de limpiar.",
+        "Elimina las carpetas Cache, Code Cache, GPUCache, logs y Crashpad dentro de %APPDATA%\\discord\\ y %LOCALAPPDATA%\\Discord\\ (sin borrar la carpeta raíz).",
+        "Desactiva la aceleración por hardware en Ajustes > Avanzado si detectas bucles en GPUCache o Crashpad."
+      ],
+      "serviceName": "",
+      "quickActionHint": "Limpiar caché y Crashpad de Discord",
+      "sources": [
+        "https://discord.com/topics/1496788578557104240/1573035655422939147",
+        "https://usekudu.com/guides/disk/windows-discord-cache-folder-too-large"
+      ]
+    },
+    {
+      "id": "spotify-desktop-cache",
+      "name": "Spotify Desktop (Caché de audio y base local)",
+      "category": "Navegadores y Electron",
+      "severity": "Alto",
+      "processNames": [
+        "Spotify",
+        "SpotifyWebHelper"
+      ],
+      "pathPatterns": [
+        "\\Spotify\\Storage",
+        "\\Spotify\\Data",
+        "\\Spotify\\Browser\\Cache"
+      ],
+      "summary": "El cliente de escritorio puede generar escrituras elevadas por almacenamiento en caché agresivo, corrupción de Storage o bucles de sincronización de metadatos.",
+      "typicalRate": "1 - 30 MB/s en uso o bucle",
+      "rootCause": "El cliente CEF/Chromium almacena pistas en streaming y actualiza bases locales constantemente; una caché corrupta multiplica las reescrituras en C:.",
+      "remediationSteps": [
+        "Actualiza Spotify a la última versión y ejecuta 'Borrar caché' desde Configuración > Almacenamiento.",
+        "Opcionalmente redirige la carpeta %LOCALAPPDATA%\\Spotify\\Storage a un disco secundario usando mklink /j.",
+        "Si persiste la escritura anómala, usa temporalmente el reproductor web de Spotify."
+      ],
+      "serviceName": "",
+      "quickActionHint": "Limpiar o redirigir caché de Spotify",
+      "sources": [
+        "https://community.spotify.com/forum/en/discussion/1476745/major-i-o-write-bytes-on-the-spotify-desktop-app-it-will-kill-ssd-drives-in-record-time-fixed",
+        "https://community.spotify.com/forum/discussion/1210631/spotify-ssd"
+      ]
+    },
+    {
+      "id": "electron-work-apps",
+      "name": "Apps Electron de trabajo (Slack, Teams, VS Code)",
+      "category": "Navegadores y Electron",
+      "severity": "Medio",
+      "processNames": [
+        "slack",
+        "ms-teams",
+        "Teams",
+        "Code"
+      ],
+      "pathPatterns": [
+        "\\Slack\\Cache",
+        "\\Slack\\Crashpad",
+        "\\Microsoft\\Teams",
+        "\\AppData\\Roaming\\Code\\Cache",
+        "\\AppData\\Roaming\\Code\\Code Cache",
+        "\\AppData\\Roaming\\Code\\logs"
+      ],
+      "summary": "Escritura acumulada de múltiples instancias Electron en cachés locales, bases SQLite/IndexedDB, logs de extensiones y Crashpad.",
+      "typicalRate": "0.5 - 15 MB/s combinado",
+      "rootCause": "Extensiones defectuosas de VS Code, cachés corruptas de Slack/Teams o incompatibilidades de aceleración GPU provocan ciclos constantes de escritura y .dmp.",
+      "remediationSteps": [
+        "En Slack usa Ayuda > Solución de problemas > Borrar caché y reiniciar.",
+        "En VS Code prueba 'code --disable-extensions' para detectar extensiones que escriben logs sin parar y limpia Code Cache / GPUCache.",
+        "Cierra completamente estas apps cuando no trabajes y desactiva aceleración por hardware si hay crashes silenciosos."
+      ],
+      "serviceName": "",
+      "quickActionHint": "Limpiar cachés Electron",
+      "sources": [
+        "https://electronjs.org/docs/latest/tutorial/crash-reporting",
+        "https://usekudu.com/cleaners/db-slack",
+        "https://slack.green/en/blog/slack-keeps-crashing"
+      ]
+    },
+    {
+      "id": "steam-shader-precache",
+      "name": "Steam (Shader Pre-Caching y parcheo de juegos)",
+      "category": "Juegos y Drivers",
+      "severity": "Medio",
+      "processNames": [
+        "steam",
+        "steamservice",
+        "steamwebhelper"
+      ],
+      "pathPatterns": [
+        "\\steamapps\\shadercache",
+        "\\steamapps\\downloading",
+        "\\Steam\\depotcache"
+      ],
+      "summary": "Descarga frecuente y recompilación de cachés de shaders Vulkan/DirectX 12 y escritura intensiva durante actualizaciones de juegos.",
+      "typicalRate": "10 - 150 MB/s en ráfagas",
+      "rootCause": "La función Shader Pre-Caching empuja actualizaciones diarias de pipelines gráficos y el parcheo delta reescribe bloques grandes de archivos de juego.",
+      "remediationSteps": [
+        "Si sufres ráfagas constantes en segundo plano, revisa Parámetros > Descargas > 'Habilitar almacenamiento en caché previo de sombreadores'.",
+        "Programa descargas solo para horarios específicos y evita que Steam arranque con Windows si no lo usas a diario.",
+        "Limpia carpetas obsoletas de juegos desinstalados en steamapps\\shadercache\\."
+      ],
+      "serviceName": "",
+      "quickActionHint": "Revisar Shader Pre-Caching",
+      "sources": [
+        "https://steamcommunity.com/discussions/forum/11/573796115727533170/?l=portuguese"
+      ]
+    },
+    {
+      "id": "epic-battlenet-patching",
+      "name": "Epic Games Launcher y Battle.net (Staging y parcheo)",
+      "category": "Juegos y Drivers",
+      "severity": "Medio",
+      "processNames": [
+        "EpicGamesLauncher",
+        "Battle.net",
+        "Agent"
+      ],
+      "pathPatterns": [
+        "\\EpicGamesLauncher\\Saved\\webcache",
+        "\\Battle.net\\Agent",
+        "\\ProgramData\\Battle.net"
+      ],
+      "summary": "Alta escritura por descompresión intensiva de archivos pequeños, preasignación de bloques grandes y cachés web en C:.",
+      "typicalRate": "10 - 250 MB/s durante parcheos",
+      "rootCause": "Ambos launchers actualizan en segundo plano usando staging temporal que se duplica cuando el antivirus escanea cada archivo descomprimido.",
+      "remediationSteps": [
+        "Deshabilita el inicio automático de Epic Games Launcher y Battle.net desde el Administrador de tareas > Aplicaciones de inicio.",
+        "Limpia periódicamente la caché web en %LOCALAPPDATA%\\EpicGamesLauncher\\ y %LOCALAPPDATA%\\Battle.net\\.",
+        "Añade exclusiones en Windows Defender para tus carpetas de biblioteca de juegos confiables."
+      ],
+      "serviceName": "",
+      "quickActionHint": "Desactivar inicio automático",
+      "sources": [
+        "https://www.reddit.com/r/techsupport/comments/1b5wexu/msmpengexe_uses_100_of_disk_slowing_down_the/"
+      ]
+    },
+    {
+      "id": "xbox-gaming-services",
+      "name": "Xbox App y Microsoft Gaming Services",
+      "category": "Juegos y Drivers",
+      "severity": "Medio",
+      "processNames": [
+        "GamingServices",
+        "GamingServicesNet",
+        "XboxPcApp"
+      ],
+      "pathPatterns": [
+        "\\Microsoft.GamingServices",
+        "\\WindowsApps\\Microsoft.GamingServices",
+        "\\XboxGames"
+      ],
+      "summary": "Bucles de actualización, telemetría o escritura repetitiva en bases locales cuando Gaming Services queda en estado inconsistente.",
+      "typicalRate": "2 - 40 MB/s en bucle de actualización",
+      "rootCause": "Un paquete incompleto de Microsoft Store o caché dañada de DRM/sincronización hace que GamingServices.exe reintente operaciones de disco continuamente.",
+      "remediationSteps": [
+        "Abre Microsoft Store > Biblioteca > Obtener actualizaciones para completar paquetes pendientes.",
+        "Ve a Configuración > Aplicaciones > Gaming Services > Opciones avanzadas y pulsa Reparar o Restablecer.",
+        "Si persiste el fallo, reinstala Gaming Services desde PowerShell (Admin) y reinicia el equipo."
+      ],
+      "serviceName": "GamingServices",
+      "quickActionHint": "Reparar Gaming Services",
+      "sources": [
+        "https://learn.microsoft.com/en-us/answers/questions/4340819/gaming-service-startup-issue"
+      ]
+    },
+    {
+      "id": "riot-vanguard-anticheat",
+      "name": "Riot Vanguard (Anti-cheat en kernel)",
+      "category": "Juegos y Drivers",
+      "severity": "Bajo",
+      "processNames": [
+        "vgc",
+        "vgtray"
+      ],
+      "pathPatterns": [
+        "\\Riot Vanguard",
+        "\\Riot Vanguard\\Logs"
+      ],
+      "summary": "Monitoreo constante desde el arranque de Windows que puede generar registros y sobrecarga de E/S al entrar en conflicto con otros drivers o filtros.",
+      "typicalRate": "0.1 - 3 MB/s (sobrecarga indirecta de I/O)",
+      "rootCause": "Vanguard carga el controlador de kernel vgk.sys al iniciar el SO y mantiene el servicio vgc.exe inspeccionando integridad del sistema.",
+      "remediationSteps": [
+        "Si no vas a jugar títulos de Riot durante días, haz clic derecho en el icono de Vanguard en la bandeja y elige 'Exit Vanguard'.",
+        "Mantén actualizados los controladores de GPU y chipset para evitar conflictos con filtros de disco.",
+        "No borres archivos manualmente de C:\\Program Files\\Riot Vanguard\\."
+      ],
+      "serviceName": "vgc",
+      "quickActionHint": "Salir de Vanguard si no juegas",
+      "sources": [
+        "https://support.riotgames.com/en-us/riot/security/set-vgc-as-automatic"
+      ]
+    },
+    {
+      "id": "onedrive-sync-loop",
+      "name": "Microsoft OneDrive (Bucle WAL y tormenta de logs .odl)",
+      "category": "Nube y Desarrollo",
+      "severity": "Alto",
+      "processNames": [
+        "OneDrive",
+        "OneDrive.Sync.Service",
+        "FileCoAuth"
+      ],
+      "pathPatterns": [
+        "\\Microsoft\\OneDrive\\logs",
+        "\\SyncEngineDatabase.db-wal",
+        "\\Microsoft\\OneDrive\\settings"
+      ],
+      "summary": "Escrituras constantes en SyncEngineDatabase.db-wal o generación masiva de archivos .odl incluso cuando no se modifican documentos.",
+      "typicalRate": "2 - 40 MB/s continuos en bucle",
+      "rootCause": "Junctions o enlaces simbólicos rotos, base de datos local corrupta o carpetas de desarrollo/VHDX colocadas dentro de OneDrive provocan indexado infinito.",
+      "remediationSteps": [
+        "Pausa la sincronización para confirmar si caen las escrituras; revisa que no haya carpetas node_modules, .git ni archivos .vhdx dentro de OneDrive.",
+        "Elimina enlaces simbólicos (mklink) que apunten a unidades desconectadas.",
+        "Restablece OneDrive ejecutando 'onedrive.exe /reset' y limpia logs .odl obsoletos en %LOCALAPPDATA%\\Microsoft\\OneDrive\\logs\\."
+      ],
+      "serviceName": "",
+      "quickActionHint": "Ejecutar onedrive.exe /reset",
+      "sources": [
+        "https://learn.microsoft.com/en-us/answers/questions/5160226/onedrive-hogging-c-drive-active-write-time-help-pl"
+      ]
+    },
+    {
+      "id": "gdrive-dropbox-sync",
+      "name": "Google Drive for Desktop y Dropbox (Caché e indexado)",
+      "category": "Nube y Desarrollo",
+      "severity": "Medio",
+      "processNames": [
+        "GoogleDriveFS",
+        "Dropbox",
+        "DropboxUpdate"
+      ],
+      "pathPatterns": [
+        "\\Google\\DriveFS",
+        "\\Dropbox\\.dropbox.cache",
+        "\\AppData\\Local\\Dropbox"
+      ],
+      "summary": "Saturación de E/S al indexar cientos de miles de archivos pequeños o entrar en conflicto con antivirus al actualizar metadatos.",
+      "typicalRate": "2 - 35 MB/s en sincronización masiva",
+      "rootCause": "Repositorios de código, cachés de apps o bases locales activas dentro de carpetas sincronizadas fuerzan escritura constante en la caché local y base SQLite.",
+      "remediationSteps": [
+        "Mantén carpetas volátiles (código, compilaciones, máquinas virtuales) fuera de Google Drive y Dropbox.",
+        "En Google Drive, mueve el 'Directorio de archivos en caché' a una unidad secundaria desde Preferencias.",
+        "Cierra Dropbox, elimina el contenido de la carpeta oculta .dropbox.cache y añade exclusiones en el antivirus si hay bucles."
+      ],
+      "serviceName": "",
+      "quickActionHint": "Mover caché o excluir carpetas dev",
+      "sources": [
+        "https://support.google.com/drive/thread/29081209/backup-sync-performance-issues-due-to-disk-usage-absolute-lack-of-workarounds?hl=en"
+      ]
+    },
+    {
+      "id": "wsl2-ext4-vhdx",
+      "name": "WSL2 (Disco virtual ext4.vhdx)",
+      "category": "Nube y Desarrollo",
+      "severity": "Alto",
+      "processNames": [
+        "vmmemWSL",
+        "vmmem",
+        "wslservice",
+        "wslhost"
+      ],
+      "pathPatterns": [
+        "\\ext4.vhdx",
+        "\\LocalState\\ext4.vhdx"
+      ],
+      "summary": "Escrituras virtualizadas intensivas y expansión permanente del disco dinámico ext4.vhdx de las distribuciones Linux en C:.",
+      "typicalRate": "10 - 150 MB/s en builds o bases de datos",
+      "rootCause": "Los archivos ext4.vhdx crecen dinámicamente con cada npm install, compilación o contenedor, pero no devuelven espacio automáticamente a Windows al borrar datos en Linux.",
+      "remediationSteps": [
+        "Nunca coloques distribuciones WSL2 ni archivos .vhdx dentro de carpetas sincronizadas con OneDrive/Google Drive/Dropbox.",
+        "Activa 'sparseVhd=true' en %UserProfile%\\.wslconfig para mejorar la liberación de bloques en versiones recientes de WSL2.",
+        "Tras borrar archivos grandes dentro de Linux, ejecuta 'wsl --shutdown' y compacta el disco con Optimize-Vhd o diskpart (compact vdisk)."
+      ],
+      "serviceName": "WslService",
+      "quickActionHint": "Compactar ext4.vhdx (wsl --shutdown)",
+      "sources": [
+        "https://learn.microsoft.com/en-us/windows/wsl/disk-space",
+        "https://www.hanselman.com/blog/shrink-your-wsl2-virtual-disks-and-docker-images-and-reclaim-disk-space"
+      ]
+    },
+    {
+      "id": "docker-desktop-vhdx",
+      "name": "Docker Desktop (docker_data.vhdx y capas de contenedores)",
+      "category": "Nube y Desarrollo",
+      "severity": "Alto",
+      "processNames": [
+        "com.docker.backend",
+        "Docker Desktop",
+        "com.docker.build"
+      ],
+      "pathPatterns": [
+        "\\Docker\\wsl\\disk\\docker_data.vhdx",
+        "\\Docker\\wsl\\data\\ext4.vhdx",
+        "\\AppData\\Local\\Docker"
+      ],
+      "summary": "Acumulación y reescritura intensa en docker_data.vhdx por imágenes, volúmenes, build cache y logs de contenedores en ejecución.",
+      "typicalRate": "10 - 200 MB/s en builds y BD",
+      "rootCause": "El motor Docker sobre WSL2 concentra todas las capas y volúmenes en un único VHDX expansible que nunca se encoge solo y sufre amplificación si Windows Defender lo escanea.",
+      "remediationSteps": [
+        "Ejecuta periódicamente 'docker system prune -a --volumes' para eliminar imágenes y cachés huérfanas.",
+        "Tras limpiar, ejecuta 'wsl --shutdown' y compacta docker_data.vhdx con Optimize-Vhd -Mode Full en PowerShell (Admin).",
+        "En Docker Desktop > Settings > Resources > Advanced, considera mover 'Disk image location' a una unidad secundaria dedicada."
+      ],
+      "serviceName": "com.docker.service",
+      "quickActionHint": "Prune y compactar docker_data.vhdx",
+      "sources": [
+        "https://github.com/docker/for-win/issues/14969",
+        "https://www.hanselman.com/blog/shrink-your-wsl2-virtual-disks-and-docker-images-and-reclaim-disk-space"
+      ]
+    }
+  ]
+}

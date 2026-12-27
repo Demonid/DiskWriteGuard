@@ -1,0 +1,18 @@
+# Binarios compilados
+*.exe
+*.dll
+*.pdb
+
+# Logs, capturas temporales y reportes locales
+*.log
+*.jsonl
+*.png
+self-test*.log
+settings.json
+DiskWriteGuard-Reportes/
+
+# Archivos de editor / sistema
+.vs/
+.vscode/
+Thumbs.db
+Desktop.ini
